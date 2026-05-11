@@ -1,0 +1,12 @@
+{
+  "initial_urban_pixels": 1113,
+  "final_urban_pixels": 4417,
+  "newly_urban_pixels": 3304,
+  "growth_percent": 296.86,
+  "risk_pixels": 4417,
+  "severity_score": 59.97,
+  "growth_pressure": 0.2264,
+  "fragmentation_proxy": 0.0023,
+  "population_pressure_proxy": 0.35,
+  "heat_island_proxy": 0.9006
+}

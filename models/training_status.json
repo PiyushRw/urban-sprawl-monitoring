@@ -1,0 +1,11 @@
+{
+  "status": "blocked_by_local_python_environment",
+  "real_tif_inputs_detected": ["Pune", "Surat"],
+  "raw_export_dir": "data/raw/gee_exports",
+  "prepared_outputs_saved": "data/outputs",
+  "blocked_reason": "The project .venv points to an inaccessible Windows Store Python executable, and the bundled Codex Python runtime does not include rasterio for GeoTIFF tiling or torch for real model training.",
+  "next_commands_once_environment_is_fixed": [
+    "python scripts/prepare_gee_tiles.py --export-dir data/raw/gee_exports --output-dir data/processed/tiles --tile-size 128 --max-tiles 400",
+    "python scripts/train_real_models.py --tiles-dir data/processed/tiles --epochs 5 --batch-size 4"
+  ]
+}

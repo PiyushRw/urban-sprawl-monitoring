@@ -1,0 +1,22 @@
+.venv/
+.uv-cache/
+.uv-python/
+.pytest_cache/
+.vscode/
+__pycache__/
+*.py[cod]
+
+.env
+
+# Large local satellite exports and training tiles.
+data/raw/
+data/processed/
+*.tif
+*.tiff
+
+# Keep small dashboard-ready cached outputs, but ignore regenerated noise.
+data/outputs/**/__pycache__/
+
+# Notebook checkpoints and local artifacts.
+notebooks/.ipynb_checkpoints/
+

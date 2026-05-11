@@ -1,0 +1,131 @@
+{
+  "dataset": "Sentinel-2 urban sprawl image composites for major Indian cities",
+  "source_collections": [
+    "COPERNICUS/S2_SR_HARMONIZED",
+    "COPERNICUS/S2_HARMONIZED fallback for years where SR is unavailable",
+    "GOOGLE/DYNAMICWORLD/V1 labels"
+  ],
+  "spec": {
+    "years": [
+      2016,
+      2019,
+      2022,
+      2025
+    ],
+    "cloud_percent": 25,
+    "start_month": 1,
+    "end_month": 12,
+    "scale_m": 10,
+    "bands": [
+      "B2",
+      "B3",
+      "B4",
+      "B8",
+      "B11",
+      "B12"
+    ],
+    "indices": [
+      "NDVI",
+      "NDBI",
+      "MNDWI"
+    ]
+  },
+  "cities": [
+    {
+      "name": "Delhi NCR",
+      "state_or_region": "Delhi, Haryana, Uttar Pradesh",
+      "center_lat": 28.6139,
+      "center_lon": 77.209,
+      "buffer_km": 45,
+      "notes": "National capital region with multi-nodal expansion."
+    },
+    {
+      "name": "Mumbai",
+      "state_or_region": "Maharashtra",
+      "center_lat": 19.076,
+      "center_lon": 72.8777,
+      "buffer_km": 40,
+      "notes": "Dense coastal megacity and metropolitan fringe growth."
+    },
+    {
+      "name": "Kolkata",
+      "state_or_region": "West Bengal",
+      "center_lat": 22.5726,
+      "center_lon": 88.3639,
+      "buffer_km": 35,
+      "notes": "Eastern metropolitan expansion around peri-urban corridors."
+    },
+    {
+      "name": "Bengaluru",
+      "state_or_region": "Karnataka",
+      "center_lat": 12.9716,
+      "center_lon": 77.5946,
+      "buffer_km": 35,
+      "notes": "IT corridor growth toward Whitefield, Sarjapur, and northern suburbs."
+    },
+    {
+      "name": "Chennai",
+      "state_or_region": "Tamil Nadu",
+      "center_lat": 13.0827,
+      "center_lon": 80.2707,
+      "buffer_km": 35,
+      "notes": "Growth along OMR, GST Road, and industrial corridors."
+    },
+    {
+      "name": "Hyderabad",
+      "state_or_region": "Telangana",
+      "center_lat": 17.385,
+      "center_lon": 78.4867,
+      "buffer_km": 35,
+      "notes": "Expansion around HITEC City, ORR, and the airport axis."
+    },
+    {
+      "name": "Pune",
+      "state_or_region": "Maharashtra",
+      "center_lat": 18.5204,
+      "center_lon": 73.8567,
+      "buffer_km": 30,
+      "notes": "Growth around Hinjewadi, Pimpri-Chinchwad, and Wagholi."
+    },
+    {
+      "name": "Ahmedabad",
+      "state_or_region": "Gujarat",
+      "center_lat": 23.0225,
+      "center_lon": 72.5714,
+      "buffer_km": 32,
+      "notes": "Spread around SG Highway, GIFT City influence zone, and peri-urban villages."
+    },
+    {
+      "name": "Surat",
+      "state_or_region": "Gujarat",
+      "center_lat": 21.1702,
+      "center_lon": 72.8311,
+      "buffer_km": 28,
+      "notes": "Industrial and residential expansion along river/coastal growth axes."
+    },
+    {
+      "name": "Jaipur",
+      "state_or_region": "Rajasthan",
+      "center_lat": 26.9124,
+      "center_lon": 75.7873,
+      "buffer_km": 30,
+      "notes": "Urban expansion around ring roads and peripheral development."
+    },
+    {
+      "name": "Lucknow",
+      "state_or_region": "Uttar Pradesh",
+      "center_lat": 26.8467,
+      "center_lon": 80.9462,
+      "buffer_km": 30,
+      "notes": "Capital-city expansion along transport and institutional corridors."
+    },
+    {
+      "name": "Kochi",
+      "state_or_region": "Kerala",
+      "center_lat": 9.9312,
+      "center_lon": 76.2673,
+      "buffer_km": 25,
+      "notes": "Coastal urban growth across a fragmented water-linked landscape."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+.git
+.venv
+.uv-cache
+.uv-python
+.vscode
+.pytest_cache
+__pycache__
+*.pyc
+.env
+data/raw/
+data/processed/
+*.tif
+*.tiff
+models/*.pt
+notebooks/.ipynb_checkpoints

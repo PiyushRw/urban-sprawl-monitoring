@@ -1,0 +1,60 @@
+project:
+  name: satellite-image-segmentation-for-urban-sprawl-monitoring-in-india
+  version: 1.0.0
+
+study_area:
+  country: India
+  cities:
+    - Bengaluru
+    - Delhi NCR
+    - Hyderabad
+    - Pune
+    - Ahmedabad
+    - Chennai
+  years: [2016, 2019, 2022, 2025]
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  output_dir: data/outputs
+  image_size: 128
+  time_steps: 5
+  preferred_source: dynamic_world_sentinel2
+  spatial_resolution_m: 10
+
+classes:
+  0: background
+  1: urban
+  2: vegetation
+  3: water
+  4: barren
+
+segmentation:
+  mode: baseline
+  model_architecture: attention_unet
+  compare_models:
+    - attention_unet
+    - deeplabv3_plus
+  model_path: models/segmentation_model.pt
+  urban_threshold: 0.62
+  epochs: 20
+  batch_size: 8
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  augmentations:
+    - horizontal_flip
+    - vertical_flip
+    - random_rotate_90
+    - brightness_jitter
+
+forecasting:
+  horizon_steps: 2
+  risk_threshold: 0.55
+  forecast_years: [2030, 2035]
+
+innovation:
+  use_attention_unet: true
+  use_multiscale_fusion: true
+  use_population_density_proxy: true
+  use_heat_island_proxy: true
+  use_sprawl_severity_score: true
