@@ -214,36 +214,32 @@ real_cities = available_real_data_cities(RAW_EXPORT_DIR)
 cities = city_frame(real_cities)
 city_names = cities["city"].tolist()
 
-with st.sidebar:
-    st.header("Urban Sprawl AI")
-    area_name = st.selectbox("City", city_names, index=city_names.index("Pune") if "Pune" in city_names else 0)
-    prediction_year = st.slider("Prediction year", min_value=2030, max_value=2050, value=2035, step=5)
-    show_all = st.toggle("Compare all cities", value=False)
-    run_analysis = st.button("Run analysis", type="primary", width="stretch")
-
-selected_city = next(city for city in INDIAN_CITIES if city.name == area_name)
-status = "Real Sentinel-2 exports ready" if area_name in real_cities else "Default calibrated baseline"
-
 st.title("India Urban Sprawl GeoAI")
+st.header("Analyze urban expansion")
+st.write("Choose a city and projection year to compare observed land cover with modeled expansion risk.")
+with st.form("analysis"):
+    area_name = st.selectbox("City", city_names, index=city_names.index("Pune") if "Pune" in city_names else 0)
+    prediction_year = st.selectbox("Projection year", list(range(2030, 2051, 5)), index=1)
+    show_all = st.checkbox("Compare all cities instead")
+    if st.form_submit_button("Run analysis", type="primary"):
+        st.session_state.completed_analysis = (area_name, prediction_year, show_all)
 
-summary_left, summary_middle, summary_right = st.columns([1.1, 1.1, 1])
-with summary_left:
-    st.metric("Selected city", area_name)
-    st.caption(selected_city.state_or_region)
-with summary_middle:
-    st.metric("Prediction year", prediction_year)
-    st.caption(status)
-with summary_right:
-    st.metric("Real cities loaded", len(real_cities))
-    st.caption(", ".join(sorted(real_cities)) if real_cities else "Waiting for GeoTIFF exports")
+if "completed_analysis" not in st.session_state:
+    st.info("Run an analysis to see maps and change metrics. Without local GeoTIFFs, the app uses a synthetic demo.")
+    st.stop()
 
-city_record = cities[cities["city"] == area_name].iloc[0]
-st.info(city_record["growth_context"])
-
-should_run = run_analysis or not show_all
-
-if should_run:
-    result = run_demo_pipeline(city_name=area_name, prediction_year=prediction_year)
+area_name, prediction_year, show_all = st.session_state.completed_analysis
+selected_city = next(city for city in INDIAN_CITIES if city.name == area_name)
+if not show_all:
+    try:
+        with st.spinner("Analyzing land cover and expansion risk…"):
+            result = run_demo_pipeline(city_name=area_name, prediction_year=prediction_year)
+    except (OSError, ValueError) as exc:
+        st.error(f"Analysis failed: {exc}")
+        st.stop()
+    st.header(f"{area_name} · {prediction_year} projection")
+    source = "Sentinel-2 / Dynamic World exports" if result["map_bounds"] else "Synthetic demo (not satellite observations)"
+    st.caption(f"Source: {source}. Projection is a trend extrapolation, not a measured outcome.")
     metrics = result["metrics"]
 
     c1, c2, c3, c4, c5 = st.columns(5)
@@ -266,8 +262,8 @@ if should_run:
     legend(RISK_LABELS, "Projected expansion colors")
 
     year_to_index = {year: index for index, year in enumerate(result.get("years") or OBSERVED_YEARS)}
-    timeline_year = st.radio("Observed year", options=list(OBSERVED_YEARS), index=3, horizontal=True)
-    selected_index = year_to_index.get(timeline_year, -1)
+    timeline_year = st.radio("Input year", options=list(year_to_index), index=len(year_to_index) - 1, horizontal=True)
+    selected_index = year_to_index[timeline_year]
 
     if map_bounds:
         st.subheader(f"{area_name} observed real map")
@@ -313,7 +309,13 @@ if should_run:
             observed_real_city_map("Surat", timeline_year, prediction_year)
 
 if show_all:
-    comparison = run_india_city_comparison(city_names, prediction_year=prediction_year)
+    st.caption("Cities without local GeoTIFFs use synthetic data; do not interpret this as a measured ranking.")
+    try:
+        with st.spinner("Comparing cities…"):
+            comparison = run_india_city_comparison(city_names, prediction_year=prediction_year)
+    except (OSError, ValueError) as exc:
+        st.error(f"Comparison failed: {exc}")
+        st.stop()
     ranking = pd.DataFrame(comparison["ranking"])
     st.subheader("Cross-city ranking")
     st.dataframe(ranking, width="stretch", hide_index=True)

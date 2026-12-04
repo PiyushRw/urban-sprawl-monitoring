@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .metrics import change_detection_accuracy, evaluate_segmentation
+from .metrics import evaluate_segmentation, transition_metrics
 
 
 def evaluate_prediction_files(
@@ -27,5 +27,6 @@ def evaluate_change_detection_files(
 ) -> dict[str, float]:
     predicted = np.load(predicted_masks_path)
     target = np.load(target_masks_path)
-    accuracy = change_detection_accuracy(predicted[0], predicted[-1], target[0], target[-1])
-    return {"change_detection_accuracy": round(accuracy, 4)}
+    if predicted.shape != target.shape or predicted.ndim < 2 or len(predicted) < 2:
+        raise ValueError("Expected matching mask stacks with at least two time steps.")
+    return transition_metrics(predicted[0], predicted[-1], target[0], target[-1])

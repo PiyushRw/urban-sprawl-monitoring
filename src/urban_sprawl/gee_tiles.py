@@ -33,6 +33,7 @@ class TileSummary:
     image_bands: tuple[str, ...]
     label_band: str
     city_tile_counts: dict[str, int]
+    validation_cities: tuple[str, ...]
 
 
 def prepare_gee_export_tiles(
@@ -58,6 +59,9 @@ def prepare_gee_export_tiles(
             "Download Google Earth Engine exports into this folder first."
         )
 
+    city_keys = sorted({_city_key(path) for path in export_paths})
+    if len(city_keys) < 2 or not 0 < val_fraction < 1:
+        raise ValueError("Spatial holdout requires at least two cities and a validation fraction between 0 and 1.")
     output_path = Path(output_dir)
     image_tile_dir = output_path / "images_all"
     mask_tile_dir = output_path / "masks_all"
@@ -67,13 +71,15 @@ def prepare_gee_export_tiles(
     val_mask_dir = output_path / "val" / "masks"
     for directory in (image_tile_dir, mask_tile_dir, train_image_dir, train_mask_dir, val_image_dir, val_mask_dir):
         directory.mkdir(parents=True, exist_ok=True)
-        if clean_output:
-            for old_tile in directory.glob("*.npy"):
-                old_tile.unlink()
+        old_tiles = list(directory.glob("*.npy"))
+        if old_tiles and not clean_output:
+            raise ValueError("Appending to an existing tile split could leak validation cities; use a fresh output directory.")
+        for old_tile in old_tiles:
+            old_tile.unlink()
 
-    city_keys = sorted({_city_key(path) for path in export_paths})
     per_city_limit = ceil(max_tiles / len(city_keys)) if max_tiles is not None and city_keys else None
     city_tile_counts = {city_key: 0 for city_key in city_keys}
+    tile_cities = {}
     tile_index = 0
     resolved_label_band = ""
     for export_path in export_paths:
@@ -105,6 +111,7 @@ def prepare_gee_export_tiles(
                     if np.count_nonzero(mask_tile) / mask_tile.size < min_labeled_fraction:
                         continue
                     tile_name = f"{stem}_{tile_index:06d}.npy"
+                    tile_cities[tile_name] = city_key
                     np.save(image_tile_dir / tile_name, image_tile)
                     np.save(mask_tile_dir / tile_name, mask_tile)
                     tile_index += 1
@@ -112,13 +119,15 @@ def prepare_gee_export_tiles(
 
     image_tiles = sorted(image_tile_dir.glob("*.npy"))
     rng = np.random.default_rng(seed)
-    order = rng.permutation(len(image_tiles))
-    val_count = max(1, int(len(image_tiles) * val_fraction)) if image_tiles else 0
-    val_indexes = set(order[:val_count].tolist())
+    usable_cities = [city for city in city_keys if city_tile_counts[city]]
+    if len(usable_cities) < 2:
+        raise ValueError("At least two cities must contain usable labeled tiles for spatial holdout.")
+    val_count = min(len(usable_cities) - 1, max(1, round(len(usable_cities) * val_fraction)))
+    validation_cities = tuple(sorted(rng.permutation(usable_cities)[:val_count].tolist()))
 
-    for index, image_path in enumerate(image_tiles):
+    for image_path in image_tiles:
         mask_path = mask_tile_dir / image_path.name
-        if index in val_indexes:
+        if tile_cities[image_path.name] in validation_cities:
             image_target = val_image_dir / image_path.name
             mask_target = val_mask_dir / mask_path.name
         else:
@@ -137,6 +146,7 @@ def prepare_gee_export_tiles(
         image_bands=image_bands,
         label_band=resolved_label_band,
         city_tile_counts=city_tile_counts,
+        validation_cities=validation_cities,
     )
     (output_path / "tile_summary.json").write_text(json.dumps(summary.__dict__, indent=2), encoding="utf-8")
     return summary

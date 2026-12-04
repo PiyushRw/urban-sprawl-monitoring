@@ -165,6 +165,7 @@ def train_one_model(train_dataset, val_dataset, config: TrainingConfig, output_p
                     "class_weights": class_weights.detach().cpu().tolist(),
                     "label_offset": config.label_offset,
                     "num_classes": config.num_classes,
+                    "in_channels": config.in_channels,
                 },
                 output_path,
             )

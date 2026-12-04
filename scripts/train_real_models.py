@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
-    parser.add_argument("--label-offset", type=int, default=1, help="Subtract this from project mask labels during training.")
+    parser.add_argument("--label-offset", type=int, choices=(0, 1), default=1, help="Subtract this from project mask labels during training.")
     parser.add_argument("--ignore-index", type=int, default=-100, help="Internal value used for no-data/background pixels.")
     args = parser.parse_args()
 
@@ -47,29 +47,34 @@ def main() -> None:
         label_offset=args.label_offset,
         ignore_index=args.ignore_index,
     )
+    train_cities = city_counts(tiles / "train" / "images")
+    val_cities = city_counts(tiles / "val" / "images")
+    if not train_cities or not val_cities or train_cities.keys() & val_cities.keys():
+        parser.error("Train and validation cities must be nonempty and disjoint; regenerate tiles.")
     print("Training tile distribution:")
     print(json.dumps(
         {
-            "train": city_counts(tiles / "train" / "images"),
-            "val": city_counts(tiles / "val" / "images"),
+            "train": train_cities,
+            "val": val_cities,
         },
         indent=2,
     ))
+    model_options = dict(num_classes=5 - args.label_offset, label_offset=args.label_offset)
     configs = [
         TrainingConfig(
             "attention_unet",
+            **model_options,
             epochs=args.epochs,
             batch_size=args.batch_size,
             learning_rate=args.learning_rate,
-            label_offset=args.label_offset,
             ignore_index=args.ignore_index,
         ),
         TrainingConfig(
             "deeplabv3_plus",
+            **model_options,
             epochs=args.epochs,
             batch_size=args.batch_size,
             learning_rate=args.learning_rate,
-            label_offset=args.label_offset,
             ignore_index=args.ignore_index,
         ),
     ]

@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument("--export-dir", default="data/raw/gee_exports", help="Folder containing downloaded GEE .tif exports.")
     parser.add_argument("--output-dir", default="data/processed/tiles", help="Folder for generated train/val .npy tiles.")
     parser.add_argument("--tile-size", type=int, default=128, help="Square tile size in pixels.")
-    parser.add_argument("--val-fraction", type=float, default=0.2, help="Validation split fraction.")
+    parser.add_argument("--val-fraction", type=float, default=0.2, help="Fraction of usable cities held out for validation.")
     parser.add_argument("--max-tiles", type=int, help="Optional cap for a faster first training run.")
     args = parser.parse_args()
 

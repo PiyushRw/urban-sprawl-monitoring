@@ -4,7 +4,7 @@
 
 You can deploy the dashboard and API immediately with the built-in demo/baseline workflow. This shows the full interface, city comparison, sprawl scoring, and map outputs.
 
-For real satellite data, first export `.tif` files from Google Earth Engine, prepare tiles, train checkpoints, and then deploy the same app with the generated `models/*.pt` files and `data/outputs`.
+For real satellite views, place compatible Pune or Surat GeoTIFFs in `data/raw/gee_exports`. Training checkpoints are evaluated separately and are not wired into dashboard/API inference. See [fixture checks and cache behavior](portfolio-upgrade.md).
 
 ## Local Docker Deployment
 
