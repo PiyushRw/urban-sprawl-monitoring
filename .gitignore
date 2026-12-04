@@ -16,6 +16,7 @@ data/processed/
 
 # Keep small dashboard-ready cached outputs, but ignore regenerated noise.
 data/outputs/**/__pycache__/
+data/outputs/runs/
 
 # Notebook checkpoints and local artifacts.
 notebooks/.ipynb_checkpoints/

@@ -18,7 +18,7 @@ data:
   processed_dir: data/processed
   output_dir: data/outputs
   image_size: 128
-  time_steps: 5
+  time_steps: 4
   preferred_source: dynamic_world_sentinel2
   spatial_resolution_m: 10
 

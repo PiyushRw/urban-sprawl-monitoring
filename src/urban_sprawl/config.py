@@ -16,8 +16,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "processed_dir": "data/processed",
         "output_dir": "data/outputs",
         "image_size": 128,
-        "time_steps": 5,
+        "time_steps": 4,
     },
+    "study_area": {"years": [2016, 2019, 2022, 2025]},
     "classes": {
         0: "background",
         1: "urban",

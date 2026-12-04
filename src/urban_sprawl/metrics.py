@@ -60,6 +60,20 @@ def change_detection_accuracy(
     target_initial: np.ndarray,
     target_final: np.ndarray,
 ) -> float:
-    predicted_change = np.logical_and(~predicted_initial.astype(bool), predicted_final.astype(bool))
-    target_change = np.logical_and(~target_initial.astype(bool), target_final.astype(bool))
-    return float((predicted_change == target_change).mean())
+    return transition_metrics(predicted_initial, predicted_final, target_initial, target_final)["change_detection_accuracy"]
+
+
+def transition_metrics(predicted_initial, predicted_final, target_initial, target_final) -> dict[str, float]:
+    masks = (predicted_initial, predicted_final, target_initial, target_final)
+    if not target_initial.size or any(mask.shape != target_initial.shape or not np.isin(mask, (0, 1)).all()
+                                      for mask in masks):
+        raise ValueError("Expected nonempty, identically shaped binary built-up masks.")
+    # Encode the four transitions: stable non-urban, gain, loss, stable urban.
+    pred = 2 * predicted_initial + predicted_final
+    target = 2 * target_initial + target_final
+    metrics = {"change_detection_accuracy": round(pixel_accuracy(pred, target), 4)}
+    for name, code in (("gain", 1), ("loss", 2)):
+        metrics[f"{name}_support"] = int((target == code).sum())
+        metrics.update({f"{name}_{score}": round(value, 4)
+                        for score, value in precision_recall_f1(pred, target, code).items()})
+    return metrics

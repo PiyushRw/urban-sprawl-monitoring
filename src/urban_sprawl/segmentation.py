@@ -34,7 +34,7 @@ class BaselineSegmenter:
 
 
 class DeepLearningSegmenter:
-    """Adapter placeholder for U-Net, Attention U-Net, DeepLabv3+, or transformer models."""
+    """Map logits from a training checkpoint back to project land-use IDs."""
 
     def __init__(self, model_path: str, architecture: str = "attention_unet"):
         self.model_path = model_path
@@ -49,17 +49,31 @@ class DeepLearningSegmenter:
         except ImportError as exc:
             raise ImportError("Install torch to run a trained segmentation model.") from exc
 
+        if image.ndim != 3:
+            raise ValueError("Expected an image with height, width and channels.")
         if self.model is None:
-            checkpoint = torch.load(self.model_path, map_location="cpu")
+            checkpoint = torch.load(self.model_path, map_location="cpu", weights_only=True)
+            if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("state_dict"), dict):
+                raise ValueError("Expected a checkpoint with a model state_dict.")
             architecture = checkpoint.get("architecture", self.architecture)
-            self.model = build_model(architecture, in_channels=image.shape[-1], num_classes=5)
-            self.model.load_state_dict(checkpoint["state_dict"])
-            self.model.eval()
+            classes = checkpoint.get("num_classes")
+            offset = checkpoint.get("label_offset")
+            channels = checkpoint.get("in_channels", 4)  # Earlier project checkpoints used four bands.
+            if type(classes) is not int or type(offset) is not int or (classes, offset) not in ((4, 1), (5, 0)):
+                raise ValueError("Invalid checkpoint class mapping: expected (4, 1) or (5, 0).")
+            if type(channels) is not int or channels <= 0 or image.shape[-1] != channels:
+                raise ValueError(f"Checkpoint expects {channels} image channels.")
+            model = build_model(architecture, in_channels=channels, num_classes=classes)
+            model.load_state_dict(checkpoint["state_dict"])
+            self.model = model.eval()
+            self.in_channels, self.label_offset = channels, offset
+        elif image.shape[-1] != self.in_channels:
+            raise ValueError(f"Checkpoint expects {self.in_channels} image channels.")
 
         tensor = torch.from_numpy(image.astype("float32").transpose(2, 0, 1)).unsqueeze(0)
         with torch.no_grad():
             logits = self.model(tensor)
-        return logits.argmax(dim=1).squeeze(0).numpy().astype(np.uint8)
+        return (logits.argmax(dim=1).squeeze(0).numpy() + self.label_offset).astype(np.uint8)
 
 
 def segment_stack(stack: np.ndarray, segmenter: BaselineSegmenter) -> np.ndarray:

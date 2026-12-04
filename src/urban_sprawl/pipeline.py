@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+from hashlib import sha256
 import re
 
 import numpy as np
@@ -19,6 +20,16 @@ def _slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", value.lower()).strip("_")
 
 
+def _cache_key(city_name, prediction_year, config, real_stack):
+    digest = sha256(json.dumps([1, city_name, prediction_year, config], sort_keys=True).encode())
+    if real_stack is not None:
+        digest.update(json.dumps([real_stack.bounds, real_stack.years]).encode())
+        for array in (real_stack.image_stack, real_stack.segmentation_stack, real_stack.built_probability_stack):
+            digest.update(json.dumps([array.shape, array.dtype.str]).encode())
+            digest.update(np.ascontiguousarray(array))
+    return digest.hexdigest()
+
+
 def _cached_pipeline_result(output_dir: Path, city_name: str, prediction_year: int) -> dict[str, object] | None:
     required = [
         output_dir / "segmentation_stack.npy",
@@ -33,10 +44,13 @@ def _cached_pipeline_result(output_dir: Path, city_name: str, prediction_year: i
     if not all(path.exists() for path in required):
         return None
 
-    segmentation_stack = np.load(output_dir / "segmentation_stack.npy", mmap_mode="r")
-    risk_map = np.load(output_dir / "risk_map.npy", mmap_mode="r")
-    metrics = json.loads((output_dir / "metrics.json").read_text(encoding="utf-8"))
-    metadata = json.loads((output_dir / "run_metadata.json").read_text(encoding="utf-8"))
+    try:
+        segmentation_stack = np.load(output_dir / "segmentation_stack.npy", mmap_mode="r")
+        risk_map = np.load(output_dir / "risk_map.npy", mmap_mode="r")
+        metrics = json.loads((output_dir / "metrics.json").read_text(encoding="utf-8"))
+        metadata = json.loads((output_dir / "run_metadata.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, EOFError):
+        return None
 
     return {
         "city_name": city_name,
@@ -46,7 +60,7 @@ def _cached_pipeline_result(output_dir: Path, city_name: str, prediction_year: i
         "risk_shape": tuple(risk_map.shape),
         "output_dir": str(output_dir),
         "source_type": metadata.get("source_type", "cached_real_outputs"),
-        "map_bounds": metadata.get("map_bounds"),
+        "map_bounds": tuple(metadata["map_bounds"]) if metadata.get("map_bounds") else None,
         "years": tuple(metadata.get("years", [])),
         "dataset_sources": dataset_documentation(),
     }
@@ -55,13 +69,12 @@ def _cached_pipeline_result(output_dir: Path, city_name: str, prediction_year: i
 def run_demo_pipeline(city_name: str = "Bengaluru", prediction_year: int = 2030) -> dict[str, object]:
     config = load_config()
     ensure_data_dirs(config)
-    output_dir = Path(config["data"]["output_dir"]) / _slugify(city_name)
-
     real_stack = load_real_city_stack(city_name)
-    if real_stack is None:
-        cached_result = _cached_pipeline_result(output_dir, city_name, prediction_year)
-        if cached_result is not None:
-            return cached_result
+    key = _cache_key(city_name, prediction_year, config, real_stack)
+    output_dir = Path(config["data"]["output_dir"]) / "runs" / _slugify(city_name) / key
+    cached_result = _cached_pipeline_result(output_dir, city_name, prediction_year)
+    if cached_result is not None:
+        return cached_result
 
     if real_stack is None:
         stack = create_mock_temporal_stack(
@@ -108,6 +121,7 @@ def run_demo_pipeline(city_name: str = "Bengaluru", prediction_year: int = 2030)
     metrics.update(severity)
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "run_metadata.json").unlink(missing_ok=True)
     np.save(output_dir / "segmentation_stack.npy", segmentation_stack)
     np.save(output_dir / "built_up_masks.npy", masks)
     np.save(output_dir / "risk_map.npy", risk_map)
